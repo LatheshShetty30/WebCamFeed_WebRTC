@@ -18,32 +18,18 @@ This describes version 0.1.0. The protocol may change before 1.0.
 
 ## Quick start with the Python example
 
-[`examples/python_sender/sender.py`](../examples/python_sender/sender.py) is a complete sender built on [aiortc](https://github.com/aiortc/aiortc).
+[WebCamStream-Sender](https://github.com/LatheshShetty30/WebCamStream-Sender) is a complete sender in its own repository, built on [aiortc](https://github.com/aiortc/aiortc). It has an app with a camera list and preview (`app.py`) and a command-line version (`sender.py`).
 
-It was tested on Windows with Python 3.15.3 and aiortc 1.18.0 against the Unity PCVR viewer on the same PC, without a headset. It has not been tested against the Quest app, from a second computer, or on Linux.
+It was tested on Windows with Python 3.15.3 and aiortc 1.18.0 against the Unity PCVR viewer on the same PC. It has not been tested against the Quest app, from a second computer, or on Linux.
 
-1. Build the viewer as described in the [README](../README.md). This creates the settings file that holds your pairing key.
-2. Install the dependency:
+1. Build the viewer as described in the [README](../README.md#set-up-the-viewer-for-a-sender-not-made-with-unity). This creates the settings file that holds your pairing key.
+2. Get the sender and follow its README:
    ```sh
-   cd examples/python_sender
-   python -m venv .venv
-   .venv\Scripts\activate          # Linux: source .venv/bin/activate
-   pip install -r requirements.txt
+   git clone https://github.com/LatheshShetty30/WebCamStream-Sender.git
    ```
-3. Check the connection with a test picture (no camera needed):
-   ```sh
-   python sender.py --settings ../../Assets/WebcamStream/Resources/WebcamStreamSettings.asset --test-pattern
-   ```
-4. Start the viewer. You should see a moving bar.
-5. Stream a camera. On Windows, give its exact name, which the Unity **Webcam** dropdown shows:
-   ```sh
-   python sender.py --settings ../../Assets/WebcamStream/Resources/WebcamStreamSettings.asset --camera "USB2.0 HD UVC WebCam"
-   ```
-   On Linux, give the device path, such as `--camera /dev/video0`.
+3. Check the connection with its **Test pattern** choice before using a camera.
 
 Do not run the Unity sender at the same time, because both use the same ports.
-
-The example asks the camera for 1280x720 at 30 fps. If your camera does not support that, change `options` in `main()`.
 
 ## Overview
 
@@ -187,7 +173,7 @@ Discovery proof for nonce `CCCC` and TCP port 47800:
 | Limit message size, waiting time and the number of unauthenticated connections | Don't expose the ports to the internet |
 | Test with a generated picture first | Don't stream a camera without the consent of the people in view |
 
-The Python example is deliberately small. Unlike the Unity sender, it does not limit the number of unauthenticated connections. Add that before using it on a network with people you do not trust.
+Like the Unity sender, the Python sender keeps at most four unauthenticated connections and drops the oldest.
 
 ## Troubleshooting
 
@@ -196,7 +182,7 @@ The Python example is deliberately small. Unlike the Unity sender, it does not l
 | Viewer stays on "Looking for the sender..." | No discovery reply, wrong proof, different key, or the firewall blocks UDP 47801 |
 | Viewer connects, then disconnects at once | Wrong signature: check field order, direction letter and sequence numbers |
 | Signaling completes but no video | Firewall blocks UDP for your program, or a codec the viewer cannot decode |
-| "No pairingKey in ..." | Wrong `--settings` path, or the viewer has not been built yet |
+| "No pairingKey in ..." | Wrong settings file path, or the viewer has not been built yet |
 | Camera fails to open | Wrong name, camera in use, or the size or frame rate is not supported |
 
 The viewer logs lines starting with `[WebcamStream]`. See [Troubleshooting in the README](../README.md#troubleshooting) for where to find the logs.

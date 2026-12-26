@@ -19,8 +19,16 @@ namespace WebcamStream
         [Tooltip("The XR camera. The screen is placed in front of it.")]
         public Transform head;
 
+        [Tooltip("Optional. Your own screen: a Quad (1x1). It stays where you put it and keeps its width. "
+            + "Leave empty to have one created in front of the user.")]
+        public MeshRenderer customScreen;
+
+        [Tooltip("Optional. Your own status text. Keep it outside the screen, which is hidden while there is no video.")]
+        public TextMesh statusText;
+
         WebcamStreamSettings settings;
         Transform screen;
+        float screenWidth;
         Material screenMaterial;
         TextMesh label;
         SignalConnection connection;
@@ -38,7 +46,7 @@ namespace WebcamStream
             }
 
             StartCoroutine(WebRTC.Update());
-            StartCoroutine(PlaceInFrontOfUser());
+            if (customScreen == null) StartCoroutine(PlaceInFrontOfUser());
             StartCoroutine(LogDiagnostics());
 
             while (true)
@@ -68,8 +76,8 @@ namespace WebcamStream
                 lastFrame = Time.frameCount;
                 if (head != null)
                     line += $", head pos {head.position:F2} rot {head.eulerAngles:F0}"
-                        + $", screen pos {transform.position:F2}, degrees off centre: "
-                        + $"{Vector3.Angle(head.forward, transform.position - head.position):0}";
+                        + $", screen pos {screen.position:F2}, degrees off centre: "
+                        + $"{Vector3.Angle(head.forward, screen.position - head.position):0}";
 
                 var session = peer;
                 if (session != null && session.ConnectionState == RTCPeerConnectionState.Connected)
@@ -94,7 +102,7 @@ namespace WebcamStream
                 var shown = screenMaterial.mainTexture;
                 if (shown != null)
                     line += $", screen active: {screen.gameObject.activeInHierarchy}"
-                        + $", drawn: {screen.GetComponent<MeshRenderer>().isVisible}"
+                        + $", drawn: {screen.GetComponent<Renderer>().isVisible}"
                         + $", picture brightness: {Brightness(shown):0.0}";
                 Debug.Log(line);
             }
@@ -251,15 +259,27 @@ namespace WebcamStream
         {
             Debug.Log($"[WebcamStream] Receiving video {texture.width}x{texture.height}");
             screenMaterial.mainTexture = texture;
-            screen.localScale = new Vector3(settings.screenWidthMeters,
-                settings.screenWidthMeters * texture.height / texture.width, 1);
+            screen.localScale = new Vector3(screenWidth, screenWidth * texture.height / texture.width, 1);
             screen.gameObject.SetActive(true);
             label.gameObject.SetActive(false);
         }
 
         void BuildScreen()
         {
-            // Built by hand: CreatePrimitive adds a collider that IL2CPP stripping can remove.
+            screenMaterial = new Material(Resources.Load<Shader>("WebcamScreen"));
+
+            var renderer = customScreen != null ? customScreen : CreateScreen();
+            renderer.material = screenMaterial;
+            screen = renderer.transform;
+            screenWidth = customScreen != null || settings == null ? screen.localScale.x : settings.screenWidthMeters;
+            screen.gameObject.SetActive(false);
+
+            label = statusText != null ? statusText : CreateStatusText();
+        }
+
+        // Built by hand: CreatePrimitive adds a collider that IL2CPP stripping can remove.
+        MeshRenderer CreateScreen()
+        {
             var quad = new GameObject("Video Screen", typeof(MeshFilter), typeof(MeshRenderer));
             quad.GetComponent<MeshFilter>().mesh = new Mesh
             {
@@ -267,20 +287,21 @@ namespace WebcamStream
                 uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) },
                 triangles = new[] { 0, 2, 1, 2, 3, 1 }
             };
-            screen = quad.transform;
-            screen.SetParent(transform, false);
-            screenMaterial = new Material(Resources.Load<Shader>("WebcamScreen"));
-            quad.GetComponent<MeshRenderer>().material = screenMaterial;
-            quad.SetActive(false);
+            quad.transform.SetParent(transform, false);
+            return quad.GetComponent<MeshRenderer>();
+        }
 
-            label = new GameObject("Status").AddComponent<TextMesh>();
-            label.transform.SetParent(transform, false);
-            label.anchor = TextAnchor.MiddleCenter;
-            label.alignment = TextAlignment.Center;
-            label.fontSize = 64;
-            label.characterSize = 0.01f;
-            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label.GetComponent<MeshRenderer>().material = label.font.material;
+        TextMesh CreateStatusText()
+        {
+            var text = new GameObject("Status").AddComponent<TextMesh>();
+            text.transform.SetParent(transform, false);
+            text.anchor = TextAnchor.MiddleCenter;
+            text.alignment = TextAlignment.Center;
+            text.fontSize = 64;
+            text.characterSize = 0.01f;
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.GetComponent<MeshRenderer>().material = text.font.material;
+            return text;
         }
 
         void SetStatus(string text)

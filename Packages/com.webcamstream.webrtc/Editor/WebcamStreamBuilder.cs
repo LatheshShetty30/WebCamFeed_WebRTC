@@ -57,7 +57,7 @@ namespace WebcamStream.EditorTools
             PlayerSettings.SetGraphicsAPIs(windows, new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11 });
             try
             {
-                Build(SceneFactory.CreateViewer(), PcvrPath, windows, BuildTargetGroup.Standalone);
+                Build(ViewerScene(), PcvrPath, windows, BuildTargetGroup.Standalone);
             }
             finally
             {
@@ -72,7 +72,16 @@ namespace WebcamStream.EditorTools
             EnsureInputSystem();
             XrSetup.Configure(BuildTargetGroup.Android);
             ConfigureAndroid();
-            Build(SceneFactory.CreateViewer(), QuestPath, BuildTarget.Android, BuildTargetGroup.Android);
+            Build(ViewerScene(), QuestPath, BuildTarget.Android, BuildTargetGroup.Android);
+        }
+
+        static string ViewerScene()
+        {
+            var chosen = SettingsAsset.GetOrCreate().viewerScene;
+            if (string.IsNullOrEmpty(chosen)) return SceneFactory.CreateViewer();
+            if (!System.IO.File.Exists(chosen))
+                throw new InvalidOperationException($"Viewer Scene '{chosen}' not found. Clear or reassign it in Tools > WebCam Stream.");
+            return chosen;
         }
 
         static void ConfigureAndroid()

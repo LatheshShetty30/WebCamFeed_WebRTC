@@ -27,6 +27,8 @@ namespace WebcamStream
         public string pairingKey = "";
 
         [Header("Viewer screen")]
+        [Tooltip("Scene the viewer build buttons use. Empty means a generated default scene.")]
+        public string viewerScene = "";
         public float screenWidthMeters = 2.4f;
         public float screenDistanceMeters = 2f;
 

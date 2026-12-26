@@ -45,6 +45,7 @@ namespace WebcamStream.EditorTools
             Draw("signalingPort", "discoveryPort", "senderAddress");
 
             EditorGUILayout.Space();
+            DrawViewerScene();
             Draw("screenWidthMeters", "screenDistanceMeters");
 
             if (serialized.ApplyModifiedProperties())
@@ -94,6 +95,17 @@ namespace WebcamStream.EditorTools
             if (missing)
                 EditorGUILayout.HelpBox("This camera is not connected. The sender will use the first one it finds.",
                     MessageType.Warning);
+        }
+
+        void DrawViewerScene()
+        {
+            EditorGUILayout.LabelField("Viewer screen", EditorStyles.boldLabel);
+            var property = serialized.FindProperty("viewerScene");
+            var current = AssetDatabase.LoadAssetAtPath<SceneAsset>(property.stringValue);
+            var chosen = (SceneAsset)EditorGUILayout.ObjectField("Viewer Scene", current, typeof(SceneAsset), false);
+            if (chosen != current) property.stringValue = chosen == null ? "" : AssetDatabase.GetAssetPath(chosen);
+            if (string.IsNullOrEmpty(property.stringValue))
+                EditorGUILayout.LabelField(" ", "Empty: the default scene is generated.");
         }
 
         void Draw(params string[] properties)

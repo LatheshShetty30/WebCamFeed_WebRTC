@@ -7,7 +7,7 @@ A Unity tool that streams a webcam connected to a PC into a VR headset over your
 
 > **Status: early (0.1.0).** PCVR works on a Meta Quest 3S over USB Link. The Quest standalone app is untested. See the [test log](docs/TESTING.md). Expect bugs, and please report what you find.
 
-**Contents:** [How it works](#how-it-works) · [Requirements](#requirements) · [1. Set up the project](#1-set-up-the-project) · [2. Configure](#2-configure) · [3. Sender](#3-build-and-run-the-sender) · [4. Receiver](#4-build-and-run-the-receiver) · [Do's and don'ts](#dos-and-donts) · [Troubleshooting](#troubleshooting)
+**Contents:** [How it works](#how-it-works) · [Requirements](#requirements) · [1. Set up the project](#1-set-up-the-project) · [2. Configure](#2-configure) · [3. Sender](#3-build-and-run-the-sender) · [4. Receiver](#4-build-and-run-the-receiver) · [Sender without Unity](#set-up-the-viewer-for-a-sender-not-made-with-unity) · [Do's and don'ts](#dos-and-donts) · [Troubleshooting](#troubleshooting)
 
 ## How it works
 
@@ -72,6 +72,7 @@ Changes save as you make them. There is no Save button.
 | **Max Bitrate Kbps** | Upper limit for video quality. Lower it on weak Wi-Fi | Sender |
 | **Signaling Port / Discovery Port** | Network ports | Sender and viewer |
 | **Sender Address** | Leave empty to find the sender automatically. Otherwise the PC's IP address | Viewer |
+| **Viewer Scene** | Scene the viewer buttons build. Empty generates the default one | Viewer |
 | **Screen Width / Distance Meters** | Size and distance of the screen in VR | Viewer |
 | **New pairing key** | Replaces the shared secret | Sender and viewer |
 
@@ -131,6 +132,69 @@ While the viewer is searching or reconnecting, it shows a status message:
 <img src="docs/images/viewer-searching.png" alt="The viewer on a black background showing Waiting for the sender" width="520">
 
 (This screenshot is the PCVR viewer running without a headset.) Once connected, the message is replaced by the video screen. The screen is placed in front of where you are looking when the app starts, so **face the direction you want it** as you open the app.
+
+## Use your own viewer scene
+
+The package includes an example scene with a framed screen and status text.
+
+1. Open **Window > Package Manager**, select **WebCam Stream to VR (WebRTC)**, open **Samples** and press **Import** next to **Viewer example scene**.
+2. Open the imported `ViewerExample` scene. Move or resize **Screen**, change the background or add your own room. Keep the screen a Quad and keep **Status Text** outside it.
+3. In **Tools > WebCam Stream**, set **Viewer Scene** to your scene.
+4. Press **Build PCVR Viewer** or **Build Quest APK**.
+
+With your own screen, the **Screen Width** and **Distance** settings are ignored: the screen stays where you put it and keeps its width, and its height follows the video.
+
+To set up a scene from scratch, add a camera with **Head Tracker**, and an object with **Webcam Viewer** whose **Head** is that camera. **Custom Screen** and **Status Text** are optional.
+
+The example was tested with the PCVR viewer on the Built-in render pipeline. Quest and URP are untested.
+
+## Set up the viewer for a sender not made with Unity
+
+Use this when the camera side is the [Python sender app](https://github.com/LatheshShetty30/WebCamStream-Sender), or any other app that follows the [protocol](docs/CUSTOM_SENDER.md). You still build the **viewer** in Unity, but you do **not** build the PC sender.
+
+OBS, web pages and IP cameras cannot connect directly, even though they may support WebRTC. The viewer only accepts senders that follow this project's protocol.
+
+### 1. Create the settings and pairing key
+
+Set up the project as in [step 1](#1-set-up-the-project), then open **Tools > WebCam Stream**. Opening the window creates `Assets/WebcamStream/Resources/WebcamStreamSettings.asset` with a new pairing key.
+
+### 2. Set only what the viewer uses
+
+| Setting | What to do |
+|---|---|
+| **Webcam, Width, Height, Fps, Max Bitrate Kbps** | Leave them. They only affect the Unity sender; choose these in your own sender |
+| **Signaling Port / Discovery Port** | Keep 47800 and 47801 unless your sender uses others. Both sides must match |
+| **Sender Address** | Leave empty if your sender answers discovery (the Python app does). Otherwise enter the sending computer's IPv4 address |
+| **Viewer Scene** | Leave empty for the default screen, or [use your own scene](#use-your-own-viewer-scene) |
+
+### 3. Build the viewer
+
+Press **Build PCVR Viewer** or **Build Quest APK**, then install it as in [step 4](#4-build-and-run-the-receiver).
+
+### 4. Give your sender the same pairing key
+
+- **Python sender app:** press **Browse** and choose the `WebcamStreamSettings.asset` file from step 1. If the sender runs on another computer, copy the file there privately.
+- **Your own sender:** read the text after `pairingKey:` in that file, and use it exactly as written. Do not Base64-decode it.
+
+If you press **New pairing key** later, rebuild the viewer and give the sender the new file.
+
+### 5. Run it
+
+1. Close the Unity sender if it is running, because it uses the same ports.
+2. Start your sender and allow it through the firewall of that computer.
+3. Start the viewer. It shows **Looking for the sender...** and then the video.
+
+### Check your sender
+
+| It must | Detail |
+|---|---|
+| Listen on the signaling port (TCP) | The viewer connects to the sender |
+| Send `hello`, check `join`, then send the `offer` | The sender makes the offer |
+| Sign its messages with the pairing key and check the viewer's | [Authentication](docs/CUSTOM_SENDER.md#4-authentication) |
+| Send one video track, VP8 recommended | Audio is not played |
+| Answer discovery, or rely on **Sender Address** | [Discovery](docs/CUSTOM_SENDER.md#2-discovery-udp-47801) |
+
+Only the Python sender has been tested this way, against the PCVR viewer on the same PC.
 
 ## Do's and don'ts
 
@@ -198,6 +262,6 @@ This project's code is under the [MIT License](LICENSE).
 
 It depends on [`com.unity.webrtc`](https://docs.unity3d.com/Packages/com.unity.webrtc@3.0/manual/index.html) and other Unity packages, which are **not** MIT: they are distributed under Unity's own license terms and their third-party notices. Check those before redistributing builds.
 
-To write your own sender without Unity, see [docs/CUSTOM_SENDER.md](docs/CUSTOM_SENDER.md).
+**No Unity on the sending PC?** Use the [Python sender app, WebCamStream-Sender](https://github.com/LatheshShetty30/WebCamStream-Sender), or write your own with [docs/CUSTOM_SENDER.md](docs/CUSTOM_SENDER.md).
 
 See also [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
