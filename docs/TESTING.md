@@ -15,6 +15,10 @@ This covers encoding, loopback networking and decoding. It excludes camera captu
 
 To measure on a standalone Quest, tick **Measure Latency** in the settings asset, rebuild both apps and read `latency ms` in `adb logcat`. This has not been tried.
 
+## 2026-12-26: informal latency observation, Quest 3S over an Android device's Wi-Fi
+
+Reported by the user: latency was under 2 seconds. This is an observation, not a measurement with `tools/measure-latency.ps1`, and it may improve with better network equipment.
+
 ## 2026-12-26: standalone app on Meta Quest 3S over Wi-Fi
 
 **Setup:** Quest APK built with the default viewer scene, installed with `adb`. Unity sender on a Windows laptop. Headset (Android API 34) and laptop on the same Wi-Fi subnet. The Windows network profile was Public, with a firewall rule allowing the sender.
