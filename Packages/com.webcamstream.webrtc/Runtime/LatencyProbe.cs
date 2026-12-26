@@ -28,8 +28,11 @@ namespace WebcamStream
         long clockOffset; // sender clock minus this clock
         long bestRoundTrip = long.MaxValue;
 
+        internal static bool Forced; // set by the latency test scene
+        internal static string LastReport;
+
         public static bool Enabled(WebcamStreamSettings settings) =>
-            settings.measureLatency || Environment.GetCommandLineArgs().Contains("-measureLatency");
+            Forced || settings.measureLatency || Environment.GetCommandLineArgs().Contains("-measureLatency");
 
         static long Now => Stopwatch.GetTimestamp() * 1000 / Stopwatch.Frequency;
 
@@ -123,6 +126,7 @@ namespace WebcamStream
                 + $", min: {samples[0]}, max: {samples[samples.Count - 1]}, samples: {samples.Count}"
                 + $", clock sync round trip ms: {bestRoundTrip}";
             samples.Clear();
+            LastReport = text.TrimStart(',', ' ');
             return text;
         }
 

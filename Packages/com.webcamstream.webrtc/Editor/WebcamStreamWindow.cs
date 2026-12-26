@@ -63,6 +63,14 @@ namespace WebcamStream.EditorTools
             }
 
             EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Latency test", EditorStyles.boldLabel);
+            serialized.Update();
+            Draw("measureLatency");
+            if (serialized.ApplyModifiedProperties())
+                AssetDatabase.SaveAssetIfDirty(settings);
+            Button("Create Latency Test Scene", WebcamStreamBuilder.CreateLatencyTestScene);
+
+            EditorGUILayout.Space();
             EditorGUILayout.LabelField("Build", EditorStyles.boldLabel);
             Button("Configure XR (PCVR + Quest)", WebcamStreamBuilder.ConfigureXr);
             Button("Build PC Sender", WebcamStreamBuilder.BuildSender);

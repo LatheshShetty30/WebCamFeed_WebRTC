@@ -26,6 +26,13 @@ namespace WebcamStream.EditorTools
             Debug.Log("[WebcamStream] XR configured for PCVR and Quest.");
         }
 
+        /// <summary>Creates and opens a scene that measures latency when you press Play.</summary>
+        public static void CreateLatencyTestScene()
+        {
+            SettingsAsset.GetOrCreate();
+            Debug.Log("[WebcamStream] Created " + SceneFactory.CreateLatencyTest() + ". Press Play.");
+        }
+
         public static void BuildSender()
         {
             SettingsAsset.GetOrCreate();

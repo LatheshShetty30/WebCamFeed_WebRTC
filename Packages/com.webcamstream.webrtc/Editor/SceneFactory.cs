@@ -28,6 +28,17 @@ namespace WebcamStream.EditorTools
             return Save(scene, "Viewer");
         }
 
+        public static string CreateLatencyTest()
+        {
+            var scene = NewScene();
+            var camera = CreateCamera();
+            camera.gameObject.AddComponent<HeadTracker>();
+            new GameObject("Latency Test").AddComponent<LatencyTest>();
+            new GameObject("Webcam Sender").AddComponent<WebcamSender>();
+            new GameObject("Webcam Viewer").AddComponent<WebcamViewer>().head = camera.transform;
+            return Save(scene, "LatencyTest");
+        }
+
         static Scene NewScene()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())

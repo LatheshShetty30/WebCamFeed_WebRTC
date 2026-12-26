@@ -46,7 +46,8 @@ namespace WebcamStream
                 yield break;
             }
 
-            StartCoroutine(WebRTC.Update());
+            // Only one WebRTC update loop: a sender in the same scene already runs it.
+            if (FindAnyObjectByType<WebcamSender>() == null) StartCoroutine(WebRTC.Update());
             var measure = LatencyProbe.Enabled(settings);
             if (customScreen == null) StartCoroutine(PlaceInFrontOfUser());
             StartCoroutine(LogDiagnostics());

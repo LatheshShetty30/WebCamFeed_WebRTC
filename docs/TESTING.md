@@ -13,8 +13,6 @@ Run with `tools/measure-latency.ps1`. The sender stamps its clock into each fram
 
 This covers encoding, loopback networking and decoding. It excludes camera capture and the headset display, so the delay seen by a person is higher. It was not measured over Wi-Fi.
 
-To measure on a standalone Quest, tick **Measure Latency** in the settings asset, rebuild both apps and read `latency ms` in `adb logcat`. This has not been tried.
-
 ## 2026-12-26: informal latency observation, Quest 3S over an Android device's Wi-Fi
 
 Reported by the user: latency was under 2 seconds. This is an observation, not a measurement with `tools/measure-latency.ps1`, and it may improve with better network equipment.
@@ -98,3 +96,7 @@ Every five seconds the viewer writes a line like this:
 | `video fps: 0` | The stream has stalled |
 | `picture brightness: 0` | The camera is sending black (cover, privacy switch) |
 | Good brightness but a black view | A rendering problem, as described above |
+
+## How to test latency
+
+See [LATENCY_TEST.md](LATENCY_TEST.md).

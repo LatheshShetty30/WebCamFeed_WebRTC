@@ -196,6 +196,10 @@ If you press **New pairing key** later, rebuild the viewer and give the sender t
 
 Only the Python sender has been tested this way, against the PCVR viewer on the same PC.
 
+## Measure latency
+
+See the [latency test user manual](docs/LATENCY_TEST.md).
+
 ## Do's and don'ts
 
 | Do | Don't |
