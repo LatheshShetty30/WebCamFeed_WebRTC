@@ -8,7 +8,7 @@
 
 The PCVR viewer showed a **black screen with Direct3D 12**, although video was arriving. It is now built with **Direct3D 11**, and the picture appears in the viewer's window.
 
-The in-headset picture with the Direct3D 11 build has not yet been confirmed by a person.
+With the Direct3D 11 build, the user confirmed seeing the camera picture in the headset.
 
 ### What worked in every run
 

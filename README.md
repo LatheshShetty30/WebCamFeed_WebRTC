@@ -5,7 +5,7 @@ A Unity tool that streams a webcam connected to a PC into a VR headset over your
 - **Sender:** a Windows app that captures the webcam.
 - **Viewer (receiver):** shows the video on a flat screen in front of you, either in PCVR (Windows) or standalone (Quest APK).
 
-> **Status: early (0.1.0).** PCVR has been run with a Meta Quest 3S over USB Link; the in-headset picture still needs confirmation by a person. The Quest standalone app is untested. See the [test log](docs/TESTING.md). Expect bugs, and please report what you find.
+> **Status: early (0.1.0).** PCVR works on a Meta Quest 3S over USB Link. The Quest standalone app is untested. See the [test log](docs/TESTING.md). Expect bugs, and please report what you find.
 
 **Contents:** [How it works](#how-it-works) · [Requirements](#requirements) · [1. Set up the project](#1-set-up-the-project) · [2. Configure](#2-configure) · [3. Sender](#3-build-and-run-the-sender) · [4. Receiver](#4-build-and-run-the-receiver) · [Do's and don'ts](#dos-and-donts) · [Troubleshooting](#troubleshooting)
 
