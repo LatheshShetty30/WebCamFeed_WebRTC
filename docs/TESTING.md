@@ -1,5 +1,22 @@
 # Test log
 
+## 2026-12-26: standalone app on Meta Quest 3S over Wi-Fi
+
+**Setup:** Quest APK built with the default viewer scene, installed with `adb`. Unity sender on a Windows laptop. Headset (Android API 34) and laptop on the same Wi-Fi subnet. The Windows network profile was Public, with a firewall rule allowing the sender.
+
+| Check | Result |
+|---|---|
+| Discovery and pairing | Connected without a typed address |
+| Network path | Headset Wi-Fi address to laptop, with no `adb` forwarding |
+| XR and head tracking | Running, 73 fps |
+| Video | 1280x720, 30 fps, about 8 Mbps |
+| Picture | Decoded texture held a picture (brightness 126-132) and the screen was drawn |
+| Losses | 0 frames dropped; 5 packets lost in one sample after the restart |
+| Sender restart | Reconnected by itself |
+| Errors | No Unity exceptions in `logcat` |
+
+The figures come from the app's own log. Whether the picture looks right in the headset still needs confirmation by a person. Latency was not measured.
+
 ## 2026-12-26: PCVR, Meta Quest 3S over USB Link
 
 **Setup:** sender and viewer on one Windows laptop (NVIDIA RTX 3050 Laptop GPU), Meta OpenXR runtime 1.210.0, Unity 6000.3.17f1, webcam at 1280x720.
@@ -42,7 +59,8 @@ They checked that the viewer logged `Receiving video`, not that the picture was 
 
 ## Not yet tested
 
-- The Quest standalone APK
+- The Quest standalone APK with the Python sender or a custom viewer scene
+- Latency, long sessions and weak Wi-Fi
 - Sender and viewer on two different machines
 - Screen placement and comfort, as judged by someone wearing the headset
 
