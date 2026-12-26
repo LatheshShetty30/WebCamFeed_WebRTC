@@ -5,7 +5,7 @@ A Unity tool that streams a webcam connected to a PC into a VR headset over your
 - **Sender:** a Windows app that captures the webcam.
 - **Viewer (receiver):** shows the video on a flat screen in front of you, either in PCVR (Windows) or standalone (Quest APK).
 
-> **Status: early (0.1.0). Nothing has been tested on a headset yet.** All three builds compile, and sender to PCVR viewer streaming has been checked on one Windows PC without a headset. The target test device is a Meta Quest 3S. Expect bugs, and please report what you find.
+> **Status: early (0.1.0).** PCVR has been run with a Meta Quest 3S over USB Link; the in-headset picture still needs confirmation by a person. The Quest standalone app is untested. See the [test log](docs/TESTING.md). Expect bugs, and please report what you find.
 
 **Contents:** [How it works](#how-it-works) · [Requirements](#requirements) · [1. Set up the project](#1-set-up-the-project) · [2. Configure](#2-configure) · [3. Sender](#3-build-and-run-the-sender) · [4. Receiver](#4-build-and-run-the-receiver) · [Do's and don'ts](#dos-and-donts) · [Troubleshooting](#troubleshooting)
 
@@ -167,7 +167,10 @@ While the viewer is searching or reconnecting, it shows a status message:
 - Close other apps using the camera.
 - Allow camera access for desktop apps in **Windows Settings > Privacy & security > Camera**.
 
-**Logs** (lines start with `[WebcamStream]`)
+**The PCVR viewer is black but the sender preview is fine**
+- Build the viewer with the **Build PCVR Viewer** button, which uses Direct3D 11. Direct3D 12 rendered black in testing.
+
+**Logs** (lines start with `[WebcamStream]`; see the [test log](docs/TESTING.md#reading-the-viewer-log) for what they mean)
 - Sender and PCVR viewer: `%USERPROFILE%\AppData\LocalLow\<company>\<product>\Player.log`
 - Quest: `adb logcat -s Unity`
 

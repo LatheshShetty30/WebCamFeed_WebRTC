@@ -49,7 +49,21 @@ namespace WebcamStream.EditorTools
             SettingsAsset.GetOrCreate();
             EnsureInputSystem();
             XrSetup.Configure(BuildTargetGroup.Standalone);
-            Build(SceneFactory.CreateViewer(), PcvrPath, BuildTarget.StandaloneWindows64, BuildTargetGroup.Standalone);
+            // Direct3D 11: with Direct3D 12 the received video rendered black over Quest Link.
+            const BuildTarget windows = BuildTarget.StandaloneWindows64;
+            var useDefault = PlayerSettings.GetUseDefaultGraphicsAPIs(windows);
+            var apis = PlayerSettings.GetGraphicsAPIs(windows);
+            PlayerSettings.SetUseDefaultGraphicsAPIs(windows, false);
+            PlayerSettings.SetGraphicsAPIs(windows, new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11 });
+            try
+            {
+                Build(SceneFactory.CreateViewer(), PcvrPath, windows, BuildTargetGroup.Standalone);
+            }
+            finally
+            {
+                PlayerSettings.SetGraphicsAPIs(windows, apis);
+                PlayerSettings.SetUseDefaultGraphicsAPIs(windows, useDefault);
+            }
         }
 
         public static void BuildQuestViewer()

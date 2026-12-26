@@ -1,10 +1,12 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Unity.WebRTC;
 using UnityEngine;
+using UnityEngine.XR;
 
 namespace WebcamStream
 {
@@ -37,6 +39,7 @@ namespace WebcamStream
 
             StartCoroutine(WebRTC.Update());
             StartCoroutine(PlaceInFrontOfUser());
+            StartCoroutine(LogDiagnostics());
 
             while (true)
             {
@@ -44,6 +47,80 @@ namespace WebcamStream
                 CloseSession();
                 yield return new WaitForSeconds(2);
             }
+        }
+
+        // One line every few seconds, so a bug report shows whether XR, tracking and video work.
+        IEnumerator LogDiagnostics()
+        {
+            const float interval = 5;
+            var displays = new List<XRDisplaySubsystem>();
+            long lastDecoded = 0, lastBytes = 0;
+            var lastFrame = Time.frameCount;
+            while (true)
+            {
+                yield return new WaitForSecondsRealtime(interval);
+
+                SubsystemManager.GetSubsystems(displays);
+                var headset = InputDevices.GetDeviceAtXRNode(XRNode.Head);
+                var line = $"[WebcamStream] XR display running: {displays.Exists(d => d.running)}"
+                    + $", headset: {(headset.isValid ? headset.name : "none")}"
+                    + $", app fps: {(Time.frameCount - lastFrame) / interval:0}";
+                lastFrame = Time.frameCount;
+                if (head != null)
+                    line += $", head pos {head.position:F2} rot {head.eulerAngles:F0}"
+                        + $", screen pos {transform.position:F2}, degrees off centre: "
+                        + $"{Vector3.Angle(head.forward, transform.position - head.position):0}";
+
+                var session = peer;
+                if (session != null && session.ConnectionState == RTCPeerConnectionState.Connected)
+                {
+                    var request = session.GetStats();
+                    yield return request;
+                    if (session != peer || request.IsError) { Debug.Log(line); continue; }
+                    foreach (var stats in request.Value.Stats.Values)
+                    {
+                        if (stats.Type != RTCStatsType.InboundRtp) continue;
+                        var decoded = Number(stats, "framesDecoded");
+                        var bytes = Number(stats, "bytesReceived");
+                        line += $", video fps: {Math.Max(0, decoded - lastDecoded) / interval:0}"
+                            + $", kbps: {Math.Max(0, bytes - lastBytes) * 8 / interval / 1000:0}"
+                            + $", frames dropped: {Number(stats, "framesDropped")}"
+                            + $", packets lost: {Number(stats, "packetsLost")}";
+                        lastDecoded = decoded;
+                        lastBytes = bytes;
+                    }
+                    request.Value.Dispose();
+                }
+                var shown = screenMaterial.mainTexture;
+                if (shown != null)
+                    line += $", screen active: {screen.gameObject.activeInHierarchy}"
+                        + $", drawn: {screen.GetComponent<MeshRenderer>().isVisible}"
+                        + $", picture brightness: {Brightness(shown):0.0}";
+                Debug.Log(line);
+            }
+        }
+
+        // Average of a tiny copy of the picture (0-255). 0 means the video texture is black.
+        static float Brightness(Texture texture)
+        {
+            var small = RenderTexture.GetTemporary(32, 18, 0, RenderTextureFormat.ARGB32);
+            Graphics.Blit(texture, small);
+            var previous = RenderTexture.active;
+            RenderTexture.active = small;
+            var copy = new Texture2D(32, 18, TextureFormat.RGBA32, false);
+            copy.ReadPixels(new Rect(0, 0, 32, 18), 0, 0);
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(small);
+            var sum = 0f;
+            var pixels = copy.GetPixels32();
+            foreach (var p in pixels) sum += (p.r + p.g + p.b) / 3f;
+            Destroy(copy);
+            return sum / pixels.Length;
+        }
+
+        static long Number(RTCStats stats, string name)
+        {
+            return stats.Dict.TryGetValue(name, out var value) ? Convert.ToInt64(value) : 0;
         }
 
         // Places the screen right away, then again once head tracking reports a real pose.
