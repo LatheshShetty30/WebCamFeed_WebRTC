@@ -1,0 +1,243 @@
+using System;
+using System.Collections;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading.Tasks;
+using Unity.WebRTC;
+using UnityEngine;
+
+namespace WebcamStream
+{
+    /// <summary>
+    /// Finds the sender on the local network and shows its video on a screen in front of
+    /// the user. Reconnects automatically.
+    /// </summary>
+    public class WebcamViewer : MonoBehaviour
+    {
+        [Tooltip("The XR camera. The screen is placed in front of it.")]
+        public Transform head;
+
+        WebcamStreamSettings settings;
+        Transform screen;
+        Material screenMaterial;
+        TextMesh label;
+        SignalConnection connection;
+        RTCPeerConnection peer;
+        VideoStreamTrack remoteTrack;
+
+        IEnumerator Start()
+        {
+            settings = WebcamStreamSettings.Load();
+            BuildScreen();
+            if (settings == null || string.IsNullOrEmpty(settings.pairingKey))
+            {
+                SetStatus("No settings in this build.\nSave them in Tools > WebCam Stream and rebuild.");
+                yield break;
+            }
+
+            StartCoroutine(WebRTC.Update());
+            StartCoroutine(PlaceInFrontOfUser());
+
+            while (true)
+            {
+                yield return Session();
+                CloseSession();
+                yield return new WaitForSeconds(2);
+            }
+        }
+
+        // Places the screen right away, then again once head tracking reports a real pose.
+        IEnumerator PlaceInFrontOfUser()
+        {
+            if (head == null) yield break;
+            Place();
+
+            var tracker = head.GetComponent<HeadTracker>();
+            if (tracker == null) yield break;
+            var deadline = Time.realtimeSinceStartup + 3;
+            yield return new WaitUntil(() => tracker.HasPose || Time.realtimeSinceStartup > deadline);
+            yield return null;
+            Place();
+        }
+
+        void Place()
+        {
+            var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
+            if (forward == Vector3.zero) forward = Vector3.forward;
+            transform.SetPositionAndRotation(
+                head.position + forward * settings.screenDistanceMeters,
+                Quaternion.LookRotation(forward));
+        }
+
+        IEnumerator Session()
+        {
+            var host = settings.senderAddress;
+            var port = settings.signalingPort;
+
+            if (string.IsNullOrWhiteSpace(host))
+            {
+                SetStatus("Looking for the sender...");
+                var find = Discovery.Find(settings.discoveryPort, settings.pairingKey, 2000);
+                yield return new WaitUntil(() => find.IsCompleted);
+                if (find.IsFaulted || find.Result == null) yield break;
+                host = find.Result.Address.ToString();
+                port = find.Result.Port;
+            }
+
+            if (port < 1 || port > 65535)
+            {
+                SetStatus("Invalid port " + port);
+                yield break;
+            }
+
+            SetStatus("Connecting to " + host);
+            var client = new TcpClient(AddressFamily.InterNetwork);
+            var connect = client.ConnectAsync(host.Trim(), port);
+            var deadline = Time.realtimeSinceStartup + 5;
+            yield return new WaitUntil(() => connect.IsCompleted || Time.realtimeSinceStartup > deadline);
+            if (!connect.IsCompleted || connect.IsFaulted)
+            {
+                client.Close();
+                yield break;
+            }
+
+            var link = connection = new SignalConnection(client, settings.pairingKey, false);
+            var configuration = new RTCConfiguration { iceServers = new RTCIceServer[0] };
+            var session = peer = new RTCPeerConnection(ref configuration);
+            var failed = false;
+
+            session.OnIceCandidate = candidate => link.Send(new SignalMessage
+            {
+                type = "ice",
+                data = candidate.Candidate,
+                mid = candidate.SdpMid,
+                mLine = candidate.SdpMLineIndex ?? 0
+            });
+            session.OnConnectionStateChange = state =>
+            {
+                if (state == RTCPeerConnectionState.Failed || state == RTCPeerConnectionState.Closed) failed = true;
+            };
+            session.OnTrack = e =>
+            {
+                if (!(e.Track is VideoStreamTrack video)) return;
+                remoteTrack = video;
+                video.OnVideoReceived += ShowVideo;
+            };
+
+            var lastMessage = Time.realtimeSinceStartup;
+            var negotiated = false;
+            while (!link.Closed && !failed)
+            {
+                if (!link.TryReceive(out var message))
+                {
+                    if (!negotiated && Time.realtimeSinceStartup - lastMessage > 10) yield break;
+                    yield return null;
+                    continue;
+                }
+                lastMessage = Time.realtimeSinceStartup;
+
+                if (message.type == "hello")
+                {
+                    link.Send(new SignalMessage { type = "join" });
+                }
+                else if (message.type == "offer")
+                {
+                    var offer = new RTCSessionDescription { type = RTCSdpType.Offer, sdp = message.data };
+                    var remote = session.SetRemoteDescription(ref offer);
+                    yield return remote;
+                    if (remote.IsError) { Debug.LogError(remote.Error.message); yield break; }
+
+                    var answer = session.CreateAnswer();
+                    yield return answer;
+                    if (answer.IsError) { Debug.LogError(answer.Error.message); yield break; }
+
+                    var description = answer.Desc;
+                    link.Send(new SignalMessage { type = "answer", data = description.sdp });
+                    var local = session.SetLocalDescription(ref description);
+                    yield return local;
+                    if (local.IsError) { Debug.LogError(local.Error.message); yield break; }
+                    negotiated = true;
+                }
+                else if (message.type == "ice")
+                {
+                    session.AddIceCandidate(new RTCIceCandidate(new RTCIceCandidateInit
+                    {
+                        candidate = message.data,
+                        sdpMid = message.mid,
+                        sdpMLineIndex = message.mLine
+                    }));
+                }
+            }
+        }
+
+        void ShowVideo(Texture texture)
+        {
+            Debug.Log($"[WebcamStream] Receiving video {texture.width}x{texture.height}");
+            screenMaterial.mainTexture = texture;
+            screen.localScale = new Vector3(settings.screenWidthMeters,
+                settings.screenWidthMeters * texture.height / texture.width, 1);
+            screen.gameObject.SetActive(true);
+            label.gameObject.SetActive(false);
+        }
+
+        void BuildScreen()
+        {
+            // Built by hand: CreatePrimitive adds a collider that IL2CPP stripping can remove.
+            var quad = new GameObject("Video Screen", typeof(MeshFilter), typeof(MeshRenderer));
+            quad.GetComponent<MeshFilter>().mesh = new Mesh
+            {
+                vertices = new[] { new Vector3(-.5f, -.5f), new Vector3(.5f, -.5f), new Vector3(-.5f, .5f), new Vector3(.5f, .5f) },
+                uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) },
+                triangles = new[] { 0, 2, 1, 2, 3, 1 }
+            };
+            screen = quad.transform;
+            screen.SetParent(transform, false);
+            screenMaterial = new Material(Resources.Load<Shader>("WebcamScreen"));
+            quad.GetComponent<MeshRenderer>().material = screenMaterial;
+            quad.SetActive(false);
+
+            label = new GameObject("Status").AddComponent<TextMesh>();
+            label.transform.SetParent(transform, false);
+            label.anchor = TextAnchor.MiddleCenter;
+            label.alignment = TextAlignment.Center;
+            label.fontSize = 64;
+            label.characterSize = 0.01f;
+            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            label.GetComponent<MeshRenderer>().material = label.font.material;
+        }
+
+        void SetStatus(string text)
+        {
+            if (label.text != text) Debug.Log("[WebcamStream] " + text);
+            label.text = text;
+            label.gameObject.SetActive(true);
+            screen.gameObject.SetActive(false);
+        }
+
+        void CloseSession()
+        {
+            connection?.Dispose();
+            connection = null;
+            ReleaseTrack();
+            peer?.Dispose();
+            peer = null;
+            if (screenMaterial != null) screenMaterial.mainTexture = null;
+            if (label != null) SetStatus("Waiting for the sender...");
+        }
+
+        void ReleaseTrack()
+        {
+            if (remoteTrack == null) return;
+            remoteTrack.OnVideoReceived -= ShowVideo;
+            remoteTrack.Dispose();
+            remoteTrack = null;
+        }
+
+        void OnDestroy()
+        {
+            connection?.Dispose();
+            ReleaseTrack();
+            peer?.Dispose();
+        }
+    }
+}

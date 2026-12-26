@@ -1,0 +1,19 @@
+* text=auto
+
+*.cs text diff=csharp
+*.shader text
+*.md text
+
+# Unity YAML assets
+*.unity text eol=lf
+*.prefab text eol=lf
+*.asset text eol=lf
+*.meta text eol=lf
+*.mat text eol=lf
+*.asmdef text eol=lf
+
+*.png binary
+*.jpg binary
+*.apk binary
+*.dll binary
+*.so binary

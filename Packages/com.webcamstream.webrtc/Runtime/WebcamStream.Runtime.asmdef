@@ -1,0 +1,6 @@
+{
+  "name": "WebcamStream.Runtime",
+  "rootNamespace": "WebcamStream",
+  "references": ["Unity.WebRTC"],
+  "autoReferenced": true
+}

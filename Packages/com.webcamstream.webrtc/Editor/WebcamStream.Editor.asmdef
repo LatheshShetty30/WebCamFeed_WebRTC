@@ -1,0 +1,14 @@
+{
+  "name": "WebcamStream.Editor",
+  "rootNamespace": "WebcamStream.EditorTools",
+  "references": [
+    "WebcamStream.Runtime",
+    "Unity.XR.Management",
+    "Unity.XR.Management.Editor",
+    "Unity.XR.OpenXR",
+    "Unity.XR.OpenXR.Editor",
+    "Unity.XR.OpenXR.Features.MetaQuestSupport"
+  ],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

@@ -1,0 +1,16 @@
+{
+  "name": "com.webcamstream.webrtc",
+  "version": "0.1.0",
+  "displayName": "WebCam Stream to VR (WebRTC)",
+  "description": "Stream a PC webcam to PCVR and standalone VR headsets over the local network using WebRTC.",
+  "unity": "6000.3",
+  "license": "MIT",
+  "dependencies": {
+    "com.unity.webrtc": "3.0.0",
+    "com.unity.xr.management": "4.5.1",
+    "com.unity.xr.openxr": "1.15.1",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.xr": "1.0.0"
+  }
+}
