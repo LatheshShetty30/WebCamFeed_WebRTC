@@ -34,6 +34,7 @@ namespace WebcamStream
         SignalConnection connection;
         RTCPeerConnection peer;
         VideoStreamTrack remoteTrack;
+        LatencyProbe latency;
 
         IEnumerator Start()
         {
@@ -46,11 +47,14 @@ namespace WebcamStream
             }
 
             StartCoroutine(WebRTC.Update());
+            var measure = LatencyProbe.Enabled(settings);
             if (customScreen == null) StartCoroutine(PlaceInFrontOfUser());
             StartCoroutine(LogDiagnostics());
 
             while (true)
             {
+                latency?.Release();
+                latency = measure ? new LatencyProbe() : null; // the clocks are synced per connection
                 yield return Session();
                 CloseSession();
                 yield return new WaitForSeconds(2);
@@ -104,8 +108,14 @@ namespace WebcamStream
                     line += $", screen active: {screen.gameObject.activeInHierarchy}"
                         + $", drawn: {screen.GetComponent<Renderer>().isVisible}"
                         + $", picture brightness: {Brightness(shown):0.0}";
+                if (latency != null) line += latency.Report();
                 Debug.Log(line);
             }
+        }
+
+        void Update()
+        {
+            if (screenMaterial != null) latency?.Read(screenMaterial.mainTexture);
         }
 
         // Average of a tiny copy of the picture (0-255). 0 means the video texture is black.
@@ -211,11 +221,17 @@ namespace WebcamStream
 
             var lastMessage = Time.realtimeSinceStartup;
             var negotiated = false;
+            var nextPing = 0f;
             while (!link.Closed && !failed)
             {
                 if (!link.TryReceive(out var message))
                 {
                     if (!negotiated && Time.realtimeSinceStartup - lastMessage > 10) yield break;
+                    if (negotiated && latency != null && Time.realtimeSinceStartup > nextPing)
+                    {
+                        nextPing = Time.realtimeSinceStartup + 1;
+                        link.Send(LatencyProbe.Ping());
+                    }
                     yield return null;
                     continue;
                 }
@@ -242,6 +258,10 @@ namespace WebcamStream
                     yield return local;
                     if (local.IsError) { Debug.LogError(local.Error.message); yield break; }
                     negotiated = true;
+                }
+                else if (message.type == "pong")
+                {
+                    latency?.OnPong(message);
                 }
                 else if (message.type == "ice")
                 {
@@ -336,6 +356,7 @@ namespace WebcamStream
             connection?.Dispose();
             ReleaseTrack();
             peer?.Dispose();
+            latency?.Release();
         }
     }
 }

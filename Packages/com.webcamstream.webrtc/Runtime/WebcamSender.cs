@@ -30,6 +30,7 @@ namespace WebcamStream
         string status = "Starting";
         string loggedStatus;
         bool choosingCamera;
+        LatencyProbe latency;
 
         void Start()
         {
@@ -42,6 +43,7 @@ namespace WebcamStream
                 return;
             }
 
+            if (LatencyProbe.Enabled(settings)) latency = new LatencyProbe();
             StartCoroutine(WebRTC.Update());
             OpenCamera(settings.cameraName);
             try
@@ -148,6 +150,7 @@ namespace WebcamStream
 
             var mirrored = webcam.videoVerticallyMirrored;
             Graphics.Blit(webcam, frame, new Vector2(1, mirrored ? -1 : 1), new Vector2(0, mirrored ? 1 : 0));
+            latency?.Stamp(frame);
         }
 
         void StartSession(SignalConnection connection)
@@ -220,6 +223,10 @@ namespace WebcamStream
                     yield return remote;
                     if (session != peer) yield break;
                     if (remote.IsError) { Fail(remote.Error); yield break; }
+                }
+                else if (message.type == "ping")
+                {
+                    connection.Send(LatencyProbe.Pong(message));
                 }
                 else if (message.type == "ice")
                 {

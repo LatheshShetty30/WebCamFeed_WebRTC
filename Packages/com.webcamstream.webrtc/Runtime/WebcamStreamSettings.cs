@@ -26,6 +26,10 @@ namespace WebcamStream
         [Tooltip("Shared secret. Sender and viewer must be built with the same value.")]
         public string pairingKey = "";
 
+        [Header("Testing")]
+        [Tooltip("Stamps a clock into the picture and logs the delay in the viewer. Set in both builds.")]
+        public bool measureLatency;
+
         [Header("Viewer screen")]
         [Tooltip("Scene the viewer build buttons use. Empty means a generated default scene.")]
         public string viewerScene = "";

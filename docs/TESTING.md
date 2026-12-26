@@ -1,5 +1,20 @@
 # Test log
 
+## 2026-12-26: automated latency test, sender and PCVR viewer on one laptop
+
+Run with `tools/measure-latency.ps1`. The sender stamps its clock into each frame and the viewer reads it from the decoded picture.
+
+| Result | Value |
+|---|---|
+| Median | 153 ms |
+| Worst 5-second p95 | 181 ms |
+| Range | 112-196 ms (after the first 5 seconds) |
+| Frames sampled | 401 |
+
+This covers encoding, loopback networking and decoding. It excludes camera capture and the headset display, so the delay seen by a person is higher. It was not measured over Wi-Fi.
+
+To measure on a standalone Quest, tick **Measure Latency** in the settings asset, rebuild both apps and read `latency ms` in `adb logcat`. This has not been tried.
+
 ## 2026-12-26: standalone app on Meta Quest 3S over Wi-Fi
 
 **Setup:** Quest APK built with the default viewer scene, installed with `adb`. Unity sender on a Windows laptop. Headset (Android API 34) and laptop on the same Wi-Fi subnet. The Windows network profile was Public, with a firewall rule allowing the sender.
@@ -60,7 +75,7 @@ They checked that the viewer logged `Receiving video`, not that the picture was 
 ## Not yet tested
 
 - The Quest standalone APK with the Python sender or a custom viewer scene
-- Latency, long sessions and weak Wi-Fi
+- Latency over Wi-Fi or including camera and display, long sessions and weak Wi-Fi
 - Sender and viewer on two different machines
 - Screen placement and comfort, as judged by someone wearing the headset
 
