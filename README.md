@@ -3,98 +3,173 @@
 A Unity tool that streams a webcam connected to a PC into a VR headset over your local network, using WebRTC.
 
 - **Sender:** a Windows app that captures the webcam.
-- **Viewer:** shows the video on a flat screen in front of you, either in PCVR (Windows) or standalone (Quest APK).
+- **Viewer (receiver):** shows the video on a flat screen in front of you, either in PCVR (Windows) or standalone (Quest APK).
 
-> **Status: early (0.1.0). Nothing has been tested on a headset yet.** All three builds compile, and sender to PCVR viewer streaming has been checked on one Windows PC without a headset. The target test device is a Meta Quest 3S, both over Link and standalone. Expect bugs, and please report what you find.
+> **Status: early (0.1.0). Nothing has been tested on a headset yet.** All three builds compile, and sender to PCVR viewer streaming has been checked on one Windows PC without a headset. The target test device is a Meta Quest 3S. Expect bugs, and please report what you find.
+
+**Contents:** [How it works](#how-it-works) · [Requirements](#requirements) · [1. Set up the project](#1-set-up-the-project) · [2. Configure](#2-configure) · [3. Sender](#3-build-and-run-the-sender) · [4. Receiver](#4-build-and-run-the-receiver) · [Do's and don'ts](#dos-and-donts) · [Troubleshooting](#troubleshooting)
+
+## How it works
+
+```
+ PC with webcam                       Headset (or PCVR app on the same PC)
+ +----------------+    local network    +------------------+
+ |  Sender app    | ==================> |  Viewer app      |
+ +----------------+        WebRTC       +------------------+
+```
+
+The viewer finds the sender by itself. Both apps are built from the same Unity project, which gives them a shared **pairing key**, so there is nothing to type inside the headset.
 
 ## Requirements
 
-- Windows PC with a webcam
-- Unity 6000.3 (developed with 6000.3.17f1), with **Windows Build Support**, plus **Android Build Support** (SDK, NDK, OpenJDK) and IL2CPP for Quest
-- A VR headset with OpenXR support. Quest is the only target set up so far
-- PC and headset on the same local network
+| What | Details |
+|---|---|
+| PC | Windows, with a webcam |
+| Unity | 6000.3 (developed with 6000.3.17f1) |
+| Unity modules for PC builds | Windows Build Support (included with a Windows editor) |
+| Unity modules for Quest | Android Build Support, including **OpenJDK** and **Android SDK & NDK Tools** |
+| Headset | Quest (the only headset set up so far) |
+| Network | PC and headset on the same local network |
 
-## Install
+To add modules: **Unity Hub > Installs > the gear icon next to 6000.3 > Add modules**.
 
-### Option A: clone the project
+## 1. Set up the project
+
+Choose **one** of these.
+
+### Option A: clone the project (easiest)
 
 ```sh
 git clone https://github.com/LatheshShetty30/WebCamFeed_WebRTC.git
 ```
 
-Open the folder in Unity Hub.
+In Unity Hub, choose **Add > Add project from disk**, select the folder and open it. The first open downloads packages and takes a few minutes.
 
 ### Option B: add the package to your own project
 
-In Unity: **Window > Package Manager > + > Add package from git URL**
+In Unity, open **Window > Package Manager**, press **+**, choose **Add package from git URL** and paste:
 
 ```
 https://github.com/LatheshShetty30/WebCamFeed_WebRTC.git?path=Packages/com.webcamstream.webrtc
 ```
 
-## Build
+This needs [Git](https://git-scm.com/) installed. Back up or commit your project first: the build buttons change its XR, player and Android settings.
 
-1. Open **Tools > WebCam Stream**.
-2. Pick the camera from the dropdown, adjust resolution or bitrate if you like, and save.
-3. Press the build button you need. Output goes to `Builds/`.
+> The first viewer build in a project may stop with **"Enabled the Input System, which OpenXR needs"**. That is expected once. Restart the Unity editor and press the button again.
 
-| Button | Produces | Runs on |
+## 2. Configure
+
+Open **Tools > WebCam Stream** from the Unity menu bar.
+
+<img src="docs/images/tool-window.png" alt="The WebCam Stream window in Unity, with camera, network, viewer screen and build sections" width="430">
+
+Changes save as you make them. There is no Save button.
+
+| Setting | What it does | If you change it, rebuild |
 |---|---|---|
-| Build PC Sender | Windows app | The PC with the webcam |
-| Build PCVR Viewer | Windows app | A PC with a tethered headset |
-| Build Quest APK | Android APK | The headset itself |
+| **Webcam** | Which camera to stream. Press **Refresh** after plugging one in | Sender |
+| **Width / Height / Fps** | Requested capture format. The camera may give something else | Sender |
+| **Max Bitrate Kbps** | Upper limit for video quality. Lower it on weak Wi-Fi | Sender |
+| **Signaling Port / Discovery Port** | Network ports | Sender and viewer |
+| **Sender Address** | Leave empty to find the sender automatically. Otherwise the PC's IP address | Viewer |
+| **Screen Width / Distance Meters** | Size and distance of the screen in VR | Viewer |
+| **New pairing key** | Replaces the shared secret | Sender and viewer |
 
-The sender and viewer only connect if they were built with the same settings asset, because it holds the pairing key. If you regenerate the key, rebuild both.
+**Configure XR (PCVR + Quest)** sets up OpenXR. The viewer build buttons also do this, so pressing it is optional.
 
-The camera you pick is baked into the sender. If that camera is missing at run time, the first one found is used, and you can switch cameras in the sender window.
+## 3. Build and run the sender
 
-## Run on Quest 3S, standalone
+1. Plug in the webcam and pick it under **Webcam**.
+2. Press **Build PC Sender**. The app is written to `Builds/Sender/WebcamSender.exe`.
+3. Run it. If Windows Firewall asks, allow it on **Private** networks.
 
-1. Enable developer mode for the headset in the Meta Horizon mobile app.
-2. Connect the headset to the PC with USB and accept the USB debugging prompt inside the headset.
-3. Install the APK, either with Meta Quest Developer Hub or with adb:
-   ```sh
-   adb install -r path/to/WebcamViewer.apk
-   ```
-4. Start the sender on the PC.
-5. In the headset, open the app from **Library > Unknown Sources**. It finds the sender by itself.
+<img src="docs/images/sender-window.png" alt="The sender window showing Waiting for a headset, the camera button and the preview area" width="520">
 
-## Run in PCVR (Quest 3S over Link)
+- The top line shows the status. **Waiting for a headset** means it is ready.
+- Press the **Camera:** button to switch cameras while it runs. The viewer reconnects by itself.
+- Your live picture appears below the button. It is covered in this screenshot.
+- Keep the whole `Builds/Sender` folder together. The `.exe` does not run on its own.
 
-1. Install the Meta Horizon Link PC app and set it as the active OpenXR runtime (in its **Settings > General**).
-2. Connect the headset with a USB cable (Link) or use Air Link, and enter Link mode.
-3. Start the sender on the PC.
-4. Start the PCVR viewer on the same PC.
+### Windows firewall
 
-## Windows firewall
-
-The first time the sender runs, Windows asks whether to allow it. Allow it on **Private** networks. If you missed the prompt, add inbound rules for the sender executable, or for these ports:
+If you missed the prompt, allow the sender in **Windows Security > Firewall & network protection > Allow an app through firewall**, and check that your network is set to **Private**.
 
 | Port | Protocol | Purpose |
 |---|---|---|
 | 47800 | TCP | Signaling |
 | 47801 | UDP | Discovery |
 
-WebRTC media uses additional UDP ports chosen at run time, so allowing the program is easier than allowing ports. Make sure your network is set to **Private** in Windows settings.
+The video itself uses other UDP ports chosen at run time, so allow the program, not only these ports.
+
+## 4. Build and run the receiver
+
+The receiver is the **viewer** app. Build the one that matches how you use the headset.
+
+### Quest standalone
+
+1. **Turn on developer mode** in the Meta Horizon phone app, under your headset's settings. Meta requires a developer account for this.
+2. **Connect the headset** to the PC with USB, put it on and allow USB debugging.
+3. In Unity, press **Build Quest APK**. The first build can take 10 minutes or more. The result is `Builds/Quest/WebcamViewer.apk`.
+4. **Install it** with [Meta Quest Developer Hub](https://developers.meta.com/horizon/documentation/unity/ts-mqdh/) (drag the APK onto your device), or with adb:
+   ```sh
+   adb install -r Builds/Quest/WebcamViewer.apk
+   ```
+5. Start the sender on the PC.
+6. In the headset, open the app from **Library > Unknown Sources**.
+
+### PCVR (Quest over Link or Air Link)
+
+1. Install the Meta Horizon Link PC app and set it as the active OpenXR runtime (**Settings > General**).
+2. In Unity, press **Build PCVR Viewer**. The result is `Builds/PCVR/WebcamViewer.exe`.
+3. Connect the headset and enter Link mode **before** starting the viewer.
+4. Start the sender, then the viewer.
+
+### What you should see
+
+While the viewer is searching or reconnecting, it shows a status message:
+
+<img src="docs/images/viewer-searching.png" alt="The viewer on a black background showing Waiting for the sender" width="520">
+
+(This screenshot is the PCVR viewer running without a headset.) Once connected, the message is replaced by the video screen. The screen is placed in front of where you are looking when the app starts, so **face the direction you want it** as you open the app.
+
+## Do's and don'ts
+
+| Do | Don't |
+|---|---|
+| Build the sender and viewer from the **same project**, so they share a pairing key | Don't mix apps built from two different clones. They will not connect |
+| Rebuild **both** after changing ports or the pairing key | Don't press **New pairing key** and rebuild only one of them |
+| Use 5 GHz or 6 GHz Wi-Fi, or a wired PC, for smoother video | Don't use guest Wi-Fi or public networks |
+| Set your Windows network to **Private** and allow the sender | Don't turn the whole firewall off |
+| Keep your builds to yourself | **Don't share your built `.exe` or `.apk`.** The pairing key inside lets the holder watch your camera on your network |
+| Keep `Assets/WebcamStream/` out of git (this repo's `.gitignore` already does) | Don't commit the settings asset. It contains your key. In your own project, add it to `.gitignore` |
+| Close other apps that use the webcam before starting the sender | Don't forward these ports on your router or expose them to the internet |
+| Start at 1280x720, 30 fps, then raise it if all is well | Don't force OpenGL (`-force-glcore`) on the Windows apps. WebRTC video does not support it |
+| Tell people when a camera is streaming them | Don't use it to watch anyone without their consent |
 
 ## Troubleshooting
 
-- Do not force OpenGL (`-force-glcore`) on the Windows apps: WebRTC video does not support it. The default Direct3D works.
-- If a build stops with "Enabled the Input System", restart the Unity editor and build again.
+**The build stops with "Enabled the Input System"**: restart the Unity editor and build again.
 
-**The viewer stays on "Looking for the sender..."**
-- Check that the sender is running and its window says it is waiting for a headset.
-- Check that PC and headset are on the same network and subnet. A guest Wi-Fi network is a common cause.
-- Many routers have **client isolation** (also "AP isolation"), which blocks devices from talking to each other. Turn it off, or use another network.
-- Some networks drop broadcast packets. Enter the PC's IP address as the sender address in **Tools > WebCam Stream**, then rebuild the viewer.
-- VPNs on the PC or headset can redirect local traffic. Disconnect them while testing.
+**The build says to install build support**: add the modules listed under [Requirements](#requirements).
 
-**It connects, then disconnects right away, or never shows video**
-- Rebuild both sender and viewer so they share the same pairing key.
-- Check the firewall rules above.
+**The viewer stays on "Looking for the sender..." or "Waiting for the sender..."**
+- Check that the sender is running and says **Waiting for a headset**.
+- Check that PC and headset are on the same network and subnet.
+- Turn off **client isolation** (also "AP isolation") on your router, or use another network.
+- Disconnect VPNs on the PC and headset.
+- If your network drops broadcasts, find the PC's IPv4 address with `ipconfig`, enter it as **Sender Address**, and rebuild the viewer.
 
-**No webcam found**
-- Close other apps using the camera, and check that camera access for desktop apps is allowed in Windows privacy settings.
+**It connects and then drops, or never shows video**
+- Rebuild both sender and viewer.
+- Check the [firewall settings](#windows-firewall).
+
+**No webcam found, or a black preview**
+- Close other apps using the camera.
+- Allow camera access for desktop apps in **Windows Settings > Privacy & security > Camera**.
+
+**Logs** (lines start with `[WebcamStream]`)
+- Sender and PCVR viewer: `%USERPROFILE%\AppData\LocalLow\<company>\<product>\Player.log`
+- Quest: `adb logcat -s Unity`
 
 ## Security model
 

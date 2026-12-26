@@ -42,11 +42,9 @@ namespace WebcamStream.EditorTools
             Draw("width", "height", "fps", "maxBitrateKbps");
 
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField("Network", EditorStyles.boldLabel);
             Draw("signalingPort", "discoveryPort", "senderAddress");
 
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField("Viewer screen", EditorStyles.boldLabel);
             Draw("screenWidthMeters", "screenDistanceMeters");
 
             if (serialized.ApplyModifiedProperties())
