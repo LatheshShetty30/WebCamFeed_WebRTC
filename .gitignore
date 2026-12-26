@@ -39,3 +39,7 @@ Thumbs.db
 
 # Android build intermediates
 .utmp/
+
+# Python example
+.venv/
+__pycache__/

@@ -195,4 +195,6 @@ This project's code is under the [MIT License](LICENSE).
 
 It depends on [`com.unity.webrtc`](https://docs.unity3d.com/Packages/com.unity.webrtc@3.0/manual/index.html) and other Unity packages, which are **not** MIT: they are distributed under Unity's own license terms and their third-party notices. Check those before redistributing builds.
 
+To write your own sender without Unity, see [docs/CUSTOM_SENDER.md](docs/CUSTOM_SENDER.md).
+
 See also [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
