@@ -46,7 +46,7 @@ It runs both apps for 60 seconds, closes them and prints a summary. Use `-Second
 
 ## Standalone Quest over Wi-Fi
 
-This has not been tried yet.
+For measured figures, see the [latency report](LATENCY_REPORT.md).
 
 1. In **Tools > WebCam Stream**, tick **Measure Latency**.
 2. Rebuild the sender and the Quest viewer, then install the APK.

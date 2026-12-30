@@ -1,5 +1,18 @@
 # Test log
 
+## 2026-12-30: latency over a 5 GHz router, standalone Quest 3S
+
+Sender on a Windows laptop and viewer on a Meta Quest 3S, both on the same 5 GHz router. Full details are in the [latency report](LATENCY_REPORT.md).
+
+| Result | Run 1 (45 s of video) | Run 2 (110 s of video) |
+|---|---|---|
+| Median | 184 ms | 235 ms |
+| Worst 5-second p95 | 245 ms | 598 ms |
+| Video frame rate | 26-30 fps | 10-30 fps |
+| Frames sampled | 594 | 1335 |
+
+While video ran at 25-30 fps the typical delay was about 185-195 ms. It was about 255 ms when the frame rate fell, for a reason that was not tested. The figures exclude camera capture and the headset display.
+
 ## 2026-12-26: automated latency test, sender and PCVR viewer on one laptop
 
 Run with `tools/measure-latency.ps1`. The sender stamps its clock into each frame and the viewer reads it from the decoded picture.
@@ -77,7 +90,7 @@ They checked that the viewer logged `Receiving video`, not that the picture was 
 ## Not yet tested
 
 - The Quest standalone APK with the Python sender or a custom viewer scene
-- Latency over Wi-Fi or including camera and display, long sessions and weak Wi-Fi
+- Latency including camera and display, long sessions and weak Wi-Fi
 - Sender and viewer on two different machines
 - Screen placement and comfort, as judged by someone wearing the headset
 
