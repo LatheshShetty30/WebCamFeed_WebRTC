@@ -35,6 +35,7 @@ namespace WebcamStream
         RTCPeerConnection peer;
         VideoStreamTrack remoteTrack;
         LatencyProbe latency;
+        StageStats stages;
 
         IEnumerator Start()
         {
@@ -56,6 +57,7 @@ namespace WebcamStream
             {
                 latency?.Release();
                 latency = measure ? new LatencyProbe() : null; // the clocks are synced per connection
+                stages = new StageStats();
                 yield return Session();
                 CloseSession();
                 yield return new WaitForSeconds(2);
@@ -102,6 +104,7 @@ namespace WebcamStream
                         lastDecoded = decoded;
                         lastBytes = bytes;
                     }
+                    if (latency != null) line += stages.Viewer(request.Value);
                     request.Value.Dispose();
                 }
                 var shown = screenMaterial.mainTexture;

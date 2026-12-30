@@ -22,6 +22,7 @@ On first use, open **Tools > WebCam Stream** once. This creates your settings an
 | [Test scene](#test-scene) | Unity editor, webcam | One PC, quickest |
 | [Script](#script) | Both Windows builds, webcam | One PC, with a summary |
 | [Standalone Quest](#standalone-quest-over-wi-fi) | Quest, both builds | Over Wi-Fi |
+| [Comparing networks](#comparing-networks) | Quest, both builds | Each stage, on several networks |
 | [By hand](#camera-to-screen-by-hand) | A phone with a stopwatch | What a person sees |
 
 ## Test scene
@@ -42,7 +43,7 @@ Build the PC sender and PCVR viewer from **Tools > WebCam Stream**, then run thi
 powershell -ExecutionPolicy Bypass -File tools\measure-latency.ps1
 ```
 
-It runs both apps for 60 seconds, closes them and prints a summary. Use `-Seconds 120` for a longer run. The first five-second report is left out.
+It runs both apps for 60 seconds, closes them, prints a summary with the delay of [each stage](#delay-by-stage) and adds a row to `docs/latency-results.csv`. Use `-Seconds 120` for a longer run. The first five-second report is left out.
 
 ## Standalone Quest over Wi-Fi
 
@@ -54,6 +55,48 @@ For measured figures, see the [latency report](LATENCY_REPORT.md).
 4. Untick **Measure Latency** and rebuild when finished.
 
 The viewer syncs its clock with the sender, so the two devices do not need matching clocks.
+
+## Delay by stage
+
+| Column | Stage |
+|---|---|
+| `encode_ms` | Compressing a frame on the sender |
+| `send_queue_ms` | Waiting on the sender to be sent |
+| `network_ms` | Half the network round trip |
+| `receive_buffer_ms` | From the first packet of a frame arriving to decoding starting |
+| `decode_ms` | Decompressing on the viewer |
+| `other_ms` | `total_ms` minus the stages above: mostly waiting between steps |
+| `total_ms` | Clock stamp on the sender to the picture on the viewer |
+
+The stages are averages from the WebRTC statistics and `total_ms` is a median, so treat `other_ms` as approximate. Camera capture and the display are not in any of them.
+
+## Comparing networks
+
+Run the same test on a phone hotspot, a 2.4 GHz network and a 5 GHz network.
+
+1. In **Tools > WebCam Stream**, tick **Measure Latency** and build the sender and the Quest viewer.
+2. Put the PC and the headset on the same network. If a router uses one name for both bands, give each band its own name, or the two devices may pick different bands.
+3. Connect the headset by USB. USB only installs the app and reads its log. The video goes over Wi-Fi.
+4. Run from the repository root, with `hotspot`, `2.4ghz` or `5ghz` as the condition:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\measure-latency.ps1 -Quest -Install -Condition 2.4ghz -Seconds 120
+```
+
+`-Install` is only needed the first time after a build. Each run adds a row to `docs/latency-results.csv`, with the Wi-Fi band, channel and signal. The network name is left out.
+
+To compare fairly, run each condition three times and keep everything else the same: distance to the router or phone, lighting, camera view and whether the headset is worn. Check `camera_fps`: a camera that slows down in dim light changes the delay whatever the network.
+
+## Camera capture, by hand
+
+The apps cannot see how long the camera takes to deliver a frame. It does not depend on the network, so measure it once.
+
+1. Show a millisecond stopwatch on a phone and point the webcam at it.
+2. Hold the phone next to the preview in the sender window.
+3. Photograph both in one shot and subtract the time in the preview from the time on the phone.
+4. Repeat about 10 times and take the average.
+
+The figure also includes the delay of the PC screen.
 
 ## Camera to screen, by hand
 
