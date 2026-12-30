@@ -31,6 +31,8 @@ namespace WebcamStream
         string loggedStatus;
         bool choosingCamera;
         LatencyProbe latency;
+        StageStats stages;
+        int cameraFrames;
 
         void Start()
         {
@@ -45,6 +47,7 @@ namespace WebcamStream
 
             if (LatencyProbe.Enabled(settings)) latency = new LatencyProbe();
             StartCoroutine(WebRTC.Update());
+            if (latency != null) StartCoroutine(LogStages());
             OpenCamera(settings.cameraName);
             try
             {
@@ -102,6 +105,26 @@ namespace WebcamStream
             if (viewer != null && viewer.Closed) EndSession("Viewer disconnected. Waiting for a headset");
         }
 
+        // Only while measuring: the sender's share of the delay, every five seconds.
+        IEnumerator LogStages()
+        {
+            const float interval = 5;
+            while (true)
+            {
+                yield return new WaitForSecondsRealtime(interval);
+                var line = $"[WebcamStream] sender stages, camera fps: {cameraFrames / interval:0}";
+                cameraFrames = 0;
+
+                var session = peer;
+                if (session == null || session.ConnectionState != RTCPeerConnectionState.Connected) continue;
+                var request = session.GetStats();
+                yield return request;
+                if (session != peer || request.IsError) continue;
+                Debug.Log(line + stages.Sender(request.Value));
+                request.Value.Dispose();
+            }
+        }
+
         void LogStatus()
         {
             if (status == loggedStatus) return;
@@ -148,6 +171,7 @@ namespace WebcamStream
                 Debug.Log($"[WebcamStream] First camera frame {webcam.width}x{webcam.height}");
             }
 
+            cameraFrames++;
             var mirrored = webcam.videoVerticallyMirrored;
             Graphics.Blit(webcam, frame, new Vector2(1, mirrored ? -1 : 1), new Vector2(0, mirrored ? 1 : 0));
             latency?.Stamp(frame);
@@ -164,6 +188,7 @@ namespace WebcamStream
 
             EndSession(null);
             viewer = connection;
+            stages = new StageStats();
 
             var configuration = new RTCConfiguration { iceServers = new RTCIceServer[0] }; // LAN only
             peer = new RTCPeerConnection(ref configuration);
